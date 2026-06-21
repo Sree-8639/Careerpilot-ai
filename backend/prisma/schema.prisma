@@ -1,0 +1,194 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String   @id @default(uuid())
+  email           String   @unique
+  password        String
+  fullName        String
+  avatar          String?
+  role            String   @default("student")
+  bio             String?
+  location        String?
+  linkedinUrl     String?
+  githubUrl       String?
+  portfolioUrl    String?
+  targetRole      String?
+  targetCompany   String?
+  experienceLevel String   @default("entry")
+  refreshToken    String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  resumes        Resume[]
+  analyses       Analysis[]
+  interviews     Interview[]
+  userSkills     UserSkill[]
+  roadmaps       Roadmap[]
+  jobMatches     JobMatch[]
+  linkedinPosts  LinkedInPost[]
+  analytics      AnalyticsEvent[]
+}
+
+model Resume {
+  id        String   @id @default(uuid())
+  userId    String
+  title     String
+  template  String   @default("modern")
+  content   Json
+  isDefault Boolean  @default(false)
+  atsScore  Int?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  analyses  Analysis[]
+}
+
+model Analysis {
+  id               String   @id @default(uuid())
+  userId           String
+  resumeId         String
+  overallScore     Int
+  formatScore      Int
+  keywordsScore    Int
+  impactScore      Int
+  readabilityScore Int
+  foundKeywords    Json
+  missingKeywords  Json
+  suggestions      Json
+  jobDescription   String?
+  createdAt        DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resume Resume @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+}
+
+model Interview {
+  id         String   @id @default(uuid())
+  userId     String
+  role       String
+  company    String?
+  type       String
+  difficulty String
+  totalScore Int?
+  status     String   @default("in_progress")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  questions InterviewQuestion[]
+}
+
+model InterviewQuestion {
+  id          String   @id @default(uuid())
+  interviewId String
+  question    String
+  category    String
+  answer      String?
+  score       Int?
+  feedback    Json?
+  idealAnswer String?
+  createdAt   DateTime @default(now())
+
+  interview Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+}
+
+model Skill {
+  id          String  @id @default(uuid())
+  name        String  @unique
+  category    String
+  description String?
+
+  userSkills           UserSkill[]
+  companyRequirements  CompanySkillRequirement[]
+}
+
+model UserSkill {
+  id          String   @id @default(uuid())
+  userId      String
+  skillId     String
+  proficiency Int
+  verified    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skill Skill @relation(fields: [skillId], references: [id])
+
+  @@unique([userId, skillId])
+}
+
+model Company {
+  id   String  @id @default(uuid())
+  name String  @unique
+  logo String?
+  tier String
+
+  requirements CompanySkillRequirement[]
+}
+
+model CompanySkillRequirement {
+  id         String @id @default(uuid())
+  companyId  String
+  skillId    String
+  role       String
+  importance String
+
+  company Company @relation(fields: [companyId], references: [id])
+  skill   Skill   @relation(fields: [skillId], references: [id])
+}
+
+model Roadmap {
+  id           String   @id @default(uuid())
+  userId       String
+  targetRole   String
+  targetDate   DateTime
+  currentLevel String
+  milestones   Json
+  progress     Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model JobMatch {
+  id              String   @id @default(uuid())
+  userId          String
+  jobTitle        String
+  company         String
+  jobDescription  String
+  matchPercentage Int
+  matchedSkills   Json
+  missingSkills   Json
+  createdAt       DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model LinkedInPost {
+  id        String   @id @default(uuid())
+  userId    String
+  content   String
+  tone      String
+  topic     String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model AnalyticsEvent {
+  id        String   @id @default(uuid())
+  userId    String
+  eventType String
+  data      Json
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
